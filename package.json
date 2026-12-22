@@ -2,13 +2,13 @@
   "name": "fieldlog",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "test": "vitest run --exclude **/*.db.test.ts"
-  },
+ "scripts": {
+  "dev": "next dev",
+  "build": "prisma generate && next build",
+  "start": "next start",
+  "lint": "next lint",
+  "postinstall": "prisma generate"
+},
   "dependencies": {
     "@google/genai": "^3.6.0",
     "@prisma/client": "5.22.0",
