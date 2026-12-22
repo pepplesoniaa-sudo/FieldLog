@@ -12,3 +12,8 @@ npm-debug.log*
 Thumbs.db
 .vercel/
 *.tsbuildinfo
+
+# Local-only reference docs (never committed to GitHub)
+agent.md
+ship-and-found-tasks.md
+

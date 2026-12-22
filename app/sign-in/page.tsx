@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { signIn } from 'next-auth/react';
 
 type AuthMode = 'sign-in' | 'sign-up' | 'reset';
 
@@ -31,19 +32,18 @@ function SignInContent() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  // For demonstration: number input vs text input comparison (Step 4)
-  const [useAnnoyingNumberInput, setUseAnnoyingNumberInput] = useState(false);
-
-  // For demonstration: hidden button vs disabled button comparison (Step 7)
-  const [useHiddenButton, setUseHiddenButton] = useState(false);
-
   // Blur/Touch States
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  // Errors State
+  // Errors & Submission State
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [helperNotice, setHelperNotice] = useState<string | null>(null);
   const [submitFeedback, setSubmitFeedback] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // FR-62 6-digit verification step after sign-up
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  const [verificationCode, setVerificationCode] = useState('');
 
   // Helper to switch modes via URL without page reload
   const switchMode = (newMode: AuthMode) => {
@@ -51,6 +51,8 @@ function SignInContent() {
     setErrors({});
     setHelperNotice(null);
     setSubmitFeedback(null);
+    setPendingVerificationEmail(null);
+    setVerificationCode('');
     router.push(`/sign-in?mode=${newMode}`, { scroll: false });
   };
 
@@ -185,20 +187,131 @@ function SignInContent() {
     setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isFormValid()) {
-      setHelperNotice('Please complete all required fields and accept terms to proceed.');
+    if (!isFormValid() || isSubmitting) {
+      if (!isFormValid()) {
+        setHelperNotice('Please complete all required fields and accept terms to proceed.');
+      }
       return;
     }
 
     setHelperNotice(null);
+    setSubmitFeedback(null);
+
     if (mode === 'sign-in') {
-      setSubmitFeedback('Signing in securely... Redirecting to supervisor dashboard.');
+      setIsSubmitting(true);
+      try {
+        const res = await signIn('credentials', {
+          email: email.trim().toLowerCase(),
+          password,
+          redirect: false,
+        });
+
+        if (!res || res.error) {
+          if (res?.error === 'Configuration') {
+            setHelperNotice('Sign-in service is unavailable right now. Please check server configuration.');
+          } else {
+            setHelperNotice('Email or password is incorrect');
+          }
+          return;
+        }
+
+        setSubmitFeedback('Signed in. Opening your supervisor workspace...');
+        router.push('/today');
+        router.refresh();
+      } catch {
+        setHelperNotice('Unable to reach the sign-in service. Check your connection and try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
     } else if (mode === 'sign-up') {
-      setSubmitFeedback('Registration submitted! Verification code sent to ' + email);
+      setIsSubmitting(true);
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fullName: fullName.trim(),
+            orgName: orgName.trim(),
+            email: email.trim().toLowerCase(),
+            password,
+            seats: Number.parseInt(seats, 10),
+            acceptTerms,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          message?: string;
+          fieldErrors?: Record<string, string[]>;
+        };
+
+        if (!res.ok) {
+          if (data.fieldErrors) {
+            const firstFieldErr = Object.values(data.fieldErrors).flat()[0];
+            setHelperNotice(firstFieldErr || data.message || 'Please check your registration details.');
+          } else {
+            setHelperNotice(data.message || 'Unable to complete registration.');
+          }
+          return;
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        setPendingVerificationEmail(normalizedEmail);
+        setVerificationCode('');
+        setSubmitFeedback(
+          data.message || 'Account registration received. Check your email for a 6-digit verification code.'
+        );
+      } catch {
+        setHelperNotice('Unable to reach the registration service. Check your connection and try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
     } else {
       setSubmitFeedback('If an account exists with this email, password reset instructions have been sent.');
+    }
+  };
+
+  const handleVerifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingVerificationEmail || isSubmitting) return;
+
+    const cleanCode = verificationCode.replace(/\D/g, '').slice(0, 6);
+    if (cleanCode.length !== 6) {
+      setHelperNotice('Enter the 6-digit verification code from your email.');
+      return;
+    }
+
+    setHelperNotice(null);
+    setSubmitFeedback(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: pendingVerificationEmail,
+          code: cleanCode,
+        }),
+      });
+
+      const data = (await res.json()) as { message?: string };
+      if (!res.ok) {
+        setHelperNotice(data.message || 'Invalid or expired verification code');
+        return;
+      }
+
+      setPendingVerificationEmail(null);
+      setVerificationCode('');
+      setTouched({});
+      setErrors({});
+      setSubmitFeedback(data.message || 'Email verified successfully. You can now sign in.');
+      router.push('/sign-in?mode=sign-in', { scroll: false });
+    } catch {
+      setHelperNotice('Unable to reach the verification service. Try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -213,9 +326,42 @@ function SignInContent() {
       
       {/* Brand Header */}
       <header style={{ marginBottom: '28px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-primary)', letterSpacing: '-0.02em', margin: '0 0 8px 0' }}>
-          FieldLog
-        </h1>
+        <Link
+          href="/"
+          aria-label="FieldLog home"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            textDecoration: 'none',
+            marginBottom: '8px',
+          }}
+        >
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '8px',
+              backgroundColor: 'var(--color-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: 'var(--shadow-soft)',
+              overflow: 'hidden',
+            }}
+          >
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect x="6" y="6" width="4.5" height="20" rx="2" fill="#FFFFFF" />
+              <rect x="10.5" y="6" width="15" height="4.5" rx="2" fill="#FFFFFF" />
+              <rect x="10.5" y="13.5" width="10.5" height="4" rx="2" fill="#D6E3FF" />
+              <circle cx="23" cy="22.5" r="3" fill="#10B981" />
+            </svg>
+          </div>
+          <h1 style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+            FieldLog
+          </h1>
+        </Link>
         <p style={{ fontSize: '14px', color: 'var(--color-on-surface-variant)', margin: 0 }}>
           Environmental Remediation & Site Intelligence
         </p>
@@ -292,12 +438,15 @@ function SignInContent() {
         <div style={{ marginBottom: '20px' }}>
           <h2 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--color-on-surface)', margin: '0 0 6px 0' }}>
             {mode === 'sign-in' && 'Supervisor & Reviewer Sign In'}
-            {mode === 'sign-up' && 'Register New Organisation'}
+            {mode === 'sign-up' && (pendingVerificationEmail ? 'Verify Your Email' : 'Register New Organisation')}
             {mode === 'reset' && 'Reset Forgotten Password'}
           </h2>
           <p style={{ fontSize: '13px', color: 'var(--color-on-surface-variant)', margin: 0 }}>
             {mode === 'sign-in' && 'Enter your credentials to access your assigned site entries and reports.'}
-            {mode === 'sign-up' && 'Create your organisation tenant and admin account. Starts with a 14-day free trial.'}
+            {mode === 'sign-up' &&
+              (pendingVerificationEmail
+                ? `Enter the 6-digit code sent to ${pendingVerificationEmail}. Valid for 10 minutes.`
+                : 'Create your organisation tenant and admin account.')}
             {mode === 'reset' && 'Enter your registered email address to receive a secure, single-use reset link.'}
           </p>
         </div>
@@ -345,7 +494,87 @@ function SignInContent() {
           </div>
         )}
 
-        {/* The Form */}
+        {/* FR-62 Verification Code Step OR Auth Form */}
+        {mode === 'sign-up' && pendingVerificationEmail ? (
+          <form onSubmit={handleVerifySubmit} noValidate>
+            <div style={{ marginBottom: '16px' }}>
+              <label
+                htmlFor="field-verifyCode"
+                style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '6px' }}
+              >
+                6-Digit Verification Code <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>*</span>
+              </label>
+              <input
+                id="field-verifyCode"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                autoComplete="one-time-code"
+                required
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-outline)',
+                  fontSize: '18px',
+                  letterSpacing: '0.25em',
+                  textAlign: 'center',
+                  outline: 'none',
+                  background: '#ffffff',
+                }}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting || verificationCode.length !== 6}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                padding: '12px 18px',
+                borderRadius: '8px',
+                background:
+                  verificationCode.length === 6 && !isSubmitting
+                    ? 'var(--color-primary)'
+                    : 'var(--color-surface-container-highest)',
+                color:
+                  verificationCode.length === 6 && !isSubmitting
+                    ? 'var(--color-on-primary)'
+                    : 'var(--color-outline)',
+                border: 'none',
+                fontSize: '15px',
+                fontWeight: 600,
+                cursor: verificationCode.length === 6 && !isSubmitting ? 'pointer' : 'not-allowed',
+                marginBottom: '12px',
+              }}
+            >
+              {isSubmitting ? 'Verifying...' : 'Verify Email Code'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchMode('sign-in')}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                padding: '10px 14px',
+                borderRadius: '8px',
+                background: 'transparent',
+                color: 'var(--color-primary)',
+                border: '1px solid var(--color-outline-variant)',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Continue to Sign In
+            </button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} noValidate>
 
           {/* SIGN UP ONLY: Full Name */}
@@ -546,70 +775,51 @@ function SignInContent() {
             </div>
           )}
 
-          {/* SIGN UP ONLY: Supervisor Seats Field (Demonstrating Step 4 Input Type Selection) */}
+          {/* SIGN UP ONLY: Initial Supervisor Seats */}
           {mode === 'sign-up' && (
-            <div style={{ marginBottom: '18px', padding: '12px', background: 'var(--color-surface-container-low)', borderRadius: '8px', border: '1px dashed var(--color-outline-variant)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <label
-                  htmlFor={useAnnoyingNumberInput ? 'field-seats-number' : 'field-seats-text'}
-                  style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-on-surface)' }}
-                >
-                  Initial Supervisor Seats ({useAnnoyingNumberInput ? 'type="number" (annoying spinners)' : 'type="text" inputmode="numeric" (clean)'})
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setUseAnnoyingNumberInput(!useAnnoyingNumberInput)}
-                  style={{ fontSize: '11px', background: 'none', border: 'none', color: 'var(--color-primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
-                >
-                  Switch to {useAnnoyingNumberInput ? 'clean text input' : 'annoying number input'}
-                </button>
-              </div>
-
-              {useAnnoyingNumberInput ? (
-                /* The Annoying Number Input: shows spinners, default zero, 0400 leading zero bug */
-                <input
-                  id="field-seats-number"
-                  type="number"
-                  min="1"
-                  max="500"
-                  value={seats}
-                  onChange={(e) => setSeats(e.target.value)}
-                  onBlur={() => handleBlur('seats')}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-warning)',
-                    fontSize: '14px'
-                  }}
-                />
-              ) : (
-                /* The Correct Clean Text Input with numeric pattern */
-                <input
-                  id="field-seats-text"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="off"
-                  value={seats}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/\D/g, '');
-                    setSeats(clean);
-                  }}
-                  onBlur={() => handleBlur('seats')}
-                  placeholder="5"
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-outline)',
-                    fontSize: '14px'
-                  }}
-                />
-              )}
-              <p style={{ fontSize: '11px', color: 'var(--color-on-surface-variant)', margin: '4px 0 0 0' }}>
-                Fee: ₦7,300 per active supervisor per month in test mode after trial.
+            <div style={{ marginBottom: '16px' }}>
+              <label
+                htmlFor="field-seats"
+                style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-on-surface)', marginBottom: '6px' }}
+              >
+                Initial Supervisor Seats <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>*</span>
+              </label>
+              <input
+                id="field-seats"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                required
+                aria-required="true"
+                aria-invalid={errors.seats ? 'true' : 'false'}
+                aria-describedby={errors.seats ? 'hint-seats err-seats' : 'hint-seats'}
+                value={seats}
+                onChange={(e) => {
+                  const clean = e.target.value.replace(/\D/g, '');
+                  setSeats(clean);
+                }}
+                onBlur={() => handleBlur('seats')}
+                placeholder="5"
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: errors.seats ? '2px solid var(--color-error)' : '1px solid var(--color-outline)',
+                  fontSize: '14px',
+                  outline: 'none',
+                  background: '#ffffff'
+                }}
+              />
+              <p id="hint-seats" style={{ fontSize: '12px', color: 'var(--color-on-surface-variant)', margin: '6px 0 0 0' }}>
+                Number of field supervisors on your team (1–500).
               </p>
+              {errors.seats && (
+                <div id="err-seats" role="alert" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-error)', fontSize: '12px', marginTop: '6px' }}>
+                  <span aria-hidden="true">⚠️</span>
+                  <span>{errors.seats}</span>
+                </div>
+              )}
             </div>
           )}
 
@@ -647,66 +857,33 @@ function SignInContent() {
             </div>
           )}
 
-          {/* Demo toggle for Step 7: Hidden Button vs Disabled Button */}
-          <div style={{ marginBottom: '14px', textAlign: 'right' }}>
+          {/* Submit Button */}
+          <div onClick={handleDisabledClick} style={{ width: '100%' }}>
             <button
-              type="button"
-              onClick={() => setUseHiddenButton(!useHiddenButton)}
-              style={{ fontSize: '11px', background: 'none', border: 'none', color: 'var(--color-on-surface-variant)', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
+              type="submit"
+              disabled={!isFormValid() || isSubmitting}
+              aria-disabled={!isFormValid() || isSubmitting}
+              style={{
+                width: '100%',
+                padding: '12px 18px',
+                borderRadius: '8px',
+                background: isFormValid() && !isSubmitting ? 'var(--color-primary)' : 'var(--color-surface-container-highest)',
+                color: isFormValid() && !isSubmitting ? 'var(--color-on-primary)' : 'var(--color-outline)',
+                border: 'none',
+                fontSize: '15px',
+                fontWeight: 600,
+                cursor: isFormValid() && !isSubmitting ? 'pointer' : 'not-allowed',
+                transition: 'background 0.2s ease'
+              }}
             >
-              Demo: {useHiddenButton ? 'show disabled button (good UX)' : 'hide button until valid (bad UX)'}
+              {mode === 'sign-in' && (isSubmitting ? 'Signing in...' : 'Sign In to FieldLog')}
+              {mode === 'sign-up' && (isSubmitting ? 'Creating organisation...' : 'Create Organisation')}
+              {mode === 'reset' && 'Send Reset Link'}
             </button>
           </div>
 
-          {/* Submit Button (Hidden version vs Accessible Disabled version) */}
-          {useHiddenButton ? (
-            isFormValid() ? (
-              <button
-                type="submit"
-                style={{
-                  width: '100%',
-                  padding: '12px 18px',
-                  borderRadius: '8px',
-                  background: 'var(--color-primary)',
-                  color: 'var(--color-on-primary)',
-                  border: 'none',
-                  fontSize: '15px',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                {mode === 'sign-in' && 'Sign In to FieldLog'}
-                {mode === 'sign-up' && 'Start 14-Day Free Trial'}
-                {mode === 'reset' && 'Send Reset Link'}
-              </button>
-            ) : null
-          ) : (
-            <div onClick={handleDisabledClick} style={{ width: '100%' }}>
-              <button
-                type="submit"
-                disabled={!isFormValid()}
-                aria-disabled={!isFormValid()}
-                style={{
-                  width: '100%',
-                  padding: '12px 18px',
-                  borderRadius: '8px',
-                  background: isFormValid() ? 'var(--color-primary)' : 'var(--color-surface-container-highest)',
-                  color: isFormValid() ? 'var(--color-on-primary)' : 'var(--color-outline)',
-                  border: 'none',
-                  fontSize: '15px',
-                  fontWeight: 600,
-                  cursor: isFormValid() ? 'pointer' : 'not-allowed',
-                  transition: 'background 0.2s ease'
-                }}
-              >
-                {mode === 'sign-in' && 'Sign In to FieldLog'}
-                {mode === 'sign-up' && 'Start 14-Day Free Trial'}
-                {mode === 'reset' && 'Send Reset Link'}
-              </button>
-            </div>
-          )}
-
         </form>
+        )}
 
         {/* Footer Navigation */}
         <footer style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--color-outline-variant)', textAlign: 'center' }}>

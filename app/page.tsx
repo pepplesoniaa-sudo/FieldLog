@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ChatDashboard from '../chat/ChatDashboard';
 
 export default function HomePage() {
   return (
@@ -166,7 +167,7 @@ export default function HomePage() {
               display: 'inline-block',
             }}
           />
-          <span style={{ fontWeight: 700 }}>OFFLINE-FIRST PWA</span>
+          <span style={{ fontWeight: 700 }}>WORKS OFFLINE</span>
           <span>•</span>
           <span>ZERO DATA LOSS GUARANTEE</span>
         </div>
@@ -227,7 +228,7 @@ export default function HomePage() {
               gap: '0.5rem',
             }}
           >
-            <span>Start 14-Day Free Trial</span>
+            <span>Create Organisation</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
@@ -274,10 +275,10 @@ export default function HomePage() {
               100%
             </div>
             <div className="type-title-small" style={{ color: 'var(--color-on-surface)', marginBottom: '0.25rem' }}>
-              Offline Autonomy
+              Works With No Signal
             </div>
             <p className="type-body-small" style={{ color: 'var(--color-on-surface-variant)', margin: 0 }}>
-              Full capture & report compilation locally via IndexedDB without cellular connectivity.
+              Take site photos and write field notes anywhere on site, even with zero mobile reception.
             </p>
           </div>
 
@@ -290,13 +291,13 @@ export default function HomePage() {
             }}
           >
             <div className="type-headline-medium" style={{ color: 'var(--color-primary)', marginBottom: '0.25rem' }}>
-              &lt; 2.0 s
+              &lt; 2 sec
             </div>
             <div className="type-title-small" style={{ color: 'var(--color-on-surface)', marginBottom: '0.25rem' }}>
-              P95 Save Latency
+              Instant Save on Site
             </div>
             <p className="type-body-small" style={{ color: 'var(--color-on-surface-variant)', margin: 0 }}>
-              Instant single-transaction commit for entry text, coordinates, and photo assets.
+              Saves your photos, location, and site notes directly on your phone right away so nothing is lost.
             </p>
           </div>
 
@@ -309,13 +310,13 @@ export default function HomePage() {
             }}
           >
             <div className="type-headline-medium" style={{ color: 'var(--color-primary)', marginBottom: '0.25rem' }}>
-              SHA-256
+              Locked
             </div>
             <div className="type-title-small" style={{ color: 'var(--color-on-surface)', marginBottom: '0.25rem' }}>
-              Cryptographic Integrity
+              Tamper-Proof Reports
             </div>
             <p className="type-body-small" style={{ color: 'var(--color-on-surface-variant)', margin: 0 }}>
-              Device-to-cloud photo hashing prevents tampering; submitted reports are permanently frozen.
+              Every uploaded photo is checked to prevent corruption, and approved reports stay safely locked.
             </p>
           </div>
 
@@ -331,10 +332,10 @@ export default function HomePage() {
               7 Years
             </div>
             <div className="type-title-small" style={{ color: 'var(--color-on-surface)', marginBottom: '0.25rem' }}>
-              Statutory Retention
+              Long-Term Record Keeping
             </div>
             <p className="type-body-small" style={{ color: 'var(--color-on-surface-variant)', margin: 0 }}>
-              Full audit logging and immutable EntryVersion history compliant with environmental regulators.
+              Keeps a clear history of every daily site report and update to support environmental inspections.
             </p>
           </div>
         </div>
@@ -354,10 +355,10 @@ export default function HomePage() {
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
             <h2 className="type-headline-large" style={{ color: 'var(--color-on-surface)', marginBottom: '0.5rem' }}>
-              Engineered for Extreme Field Reliability
+              Built for Real Field Conditions
             </h2>
             <p className="type-body-large" style={{ color: 'var(--color-on-surface-variant)', maxWidth: '640px', margin: '0 auto' }}>
-              Three foundational capabilities ensure supervisors never lose work and reviewers never receive incomplete drafts.
+              Simple tools so site supervisors never lose work and reviewers always receive complete daily reports.
             </p>
           </div>
 
@@ -397,11 +398,10 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="type-title-large" style={{ color: 'var(--color-on-surface)', marginBottom: '0.5rem' }}>
-                1. Rigorous Location & Capture
+                1. Accurate Site Locations
               </h3>
               <p className="type-body-medium" style={{ color: 'var(--color-on-surface-variant)', lineHeight: 1.6 }}>
-                Quad-stage location fallback chain: Browser GPS (&lt;100m) &rarr; Photo EXIF &rarr; Manual Map Pin &rarr; None.
-                Automatic flags catch out-of-site captures (&gt;500m), clock drift (&gt;10 min), and delayed gallery additions.
+                Records each photo&apos;s time and location from your phone, photo details, or a manual map pin, and clearly flags entries taken off-site or added later.
               </p>
             </div>
 
@@ -437,11 +437,10 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="type-title-large" style={{ color: 'var(--color-on-surface)', marginBottom: '0.5rem' }}>
-                2. Automated Draft Assembly
+                2. Automatic Daily Reports
               </h3>
               <p className="type-body-medium" style={{ color: 'var(--color-on-surface-variant)', lineHeight: 1.6 }}>
-                Zero re-typing. Entries are grouped by Visit date and site into standardized reporting sections:
-                Header, Weather, Work Summary, Entry Log, Observations, Flags, and Supervisor Certification.
+                No evening re-typing. Site entries group automatically by date and site into one clean report covering weather, work summary, photo log, and observations.
               </p>
             </div>
 
@@ -474,11 +473,10 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="type-title-large" style={{ color: 'var(--color-on-surface)', marginBottom: '0.5rem' }}>
-                3. Certified Review & PDF Export
+                3. Clear Review &amp; PDF Export
               </h3>
               <p className="type-body-medium" style={{ color: 'var(--color-on-surface-variant)', lineHeight: 1.6 }}>
-                Assigned reviewers certify reports or request changes with mandatory feedback.
-                Approved revisions are locked with immutable snapshots and exported to certified PDF reports.
+                Project reviewers check each report, approve it or request changes with clear feedback, and download a locked PDF copy for your records.
               </p>
             </div>
           </div>
@@ -494,7 +492,7 @@ export default function HomePage() {
             From Muddy Boots to Approved Report
           </h2>
           <p className="type-body-large" style={{ color: 'var(--color-on-surface-variant)' }}>
-            Designed specifically for remediation teams to end daily re-typing and transcription errors.
+            Built for remediation teams to stop evening re-typing and lost site photos.
           </p>
         </div>
 
@@ -542,11 +540,11 @@ export default function HomePage() {
               >
                 1
               </span>
-              <span>Capture on Site (Offline)</span>
+              <span>Capture on Site (Even Offline)</span>
             </div>
             <p className="type-body-medium" style={{ color: 'var(--color-on-surface-variant)', lineHeight: 1.6 }}>
-              Supervisors take photos and log activity types, units, and notes on mobile.
-              Assets compress instantly (1,600px edge, &le;450KB) and write to local IndexedDB.
+              Supervisors take photos and choose the work activity, status, and notes right on their phone.
+              Photos resize automatically and save safely on the device with no signal needed.
             </p>
           </div>
 
@@ -586,11 +584,11 @@ export default function HomePage() {
               >
                 2
               </span>
-              <span>Add-Only Cloud Sync</span>
+              <span>Automatic Upload With Signal</span>
             </div>
             <p className="type-body-medium" style={{ color: 'var(--color-on-surface-variant)', lineHeight: 1.6 }}>
-              When connectivity returns, operations stream via an add-only log. The server verifies
-              photo SHA-256 checksums and locks revisions against unauthorized edits.
+              As soon as mobile data or Wi-Fi returns, saved work uploads in the background.
+              Every photo is checked on arrival and earlier edits stay protected.
             </p>
           </div>
 
@@ -630,11 +628,11 @@ export default function HomePage() {
               >
                 3
               </span>
-              <span>Review & Export PDF</span>
+              <span>Review &amp; Download PDF</span>
             </div>
             <p className="type-body-medium" style={{ color: 'var(--color-on-surface-variant)', lineHeight: 1.6 }}>
-              Project reviewers review completeness on desktop, approve or request revisions, and
-              instantly export the final signed report as an environmental compliance PDF.
+              Project reviewers check completed drafts on their computer, approve or request updates, and
+              download the final signed daily report as a PDF.
             </p>
           </div>
         </div>
@@ -663,7 +661,7 @@ export default function HomePage() {
               fontSize: '1.125rem',
             }}
           >
-            Create an organisation account today. Includes a 14-day free trial with full offline capture,
+            Create an organisation account today with full offline capture,
             unlimited reviewers, and standard environmental reporting templates.
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -724,7 +722,11 @@ export default function HomePage() {
         >
           {/* Col 1: Brand & Standards */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+            <Link
+              href="/"
+              aria-label="FieldLog home"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', textDecoration: 'none' }}
+            >
               <div
                 style={{
                   width: '28px',
@@ -736,7 +738,7 @@ export default function HomePage() {
                   justifyContent: 'center',
                 }}
               >
-                <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
+                <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true">
                   <rect x="6" y="6" width="4.5" height="20" rx="2" fill="#FFFFFF" />
                   <rect x="10.5" y="6" width="15" height="4.5" rx="2" fill="#FFFFFF" />
                   <circle cx="23" cy="22.5" r="3" fill="#10B981" />
@@ -745,10 +747,10 @@ export default function HomePage() {
               <span className="type-title-medium" style={{ color: '#FFFFFF', fontWeight: 700 }}>
                 FieldLog
               </span>
-            </div>
+            </Link>
             <p className="type-body-small" style={{ color: 'var(--palette-neutral-80)', lineHeight: 1.5 }}>
-              The canonical environmental remediation daily site reporting platform.
-              Guaranteed offline capture, zero data loss, and immutable audit trails.
+              Daily site reporting for environmental remediation teams.
+              Capture photos and notes anywhere on site with clear audit records.
             </p>
           </div>
 
@@ -781,34 +783,34 @@ export default function HomePage() {
             </ul>
           </div>
 
-          {/* Col 3: Specifications & Compliance */}
+          {/* Col 3: Record Keeping & Trust */}
           <div>
             <div className="type-label-large" style={{ color: '#FFFFFF', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-              Compliance Standards
+              Record Keeping &amp; Trust
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <li className="type-body-small" style={{ color: 'var(--palette-neutral-80)' }}>
-                7-Year Statutory Audit Retention
+                7-Year Report Retention
               </li>
               <li className="type-body-small" style={{ color: 'var(--palette-neutral-80)' }}>
-                Immutable EntryVersion History
+                Full Edit History Preserved
               </li>
               <li className="type-body-small" style={{ color: 'var(--palette-neutral-80)' }}>
-                SHA-256 Photo Hash Verification
+                Tamper-Checked Site Photos
               </li>
               <li className="type-body-small" style={{ color: 'var(--palette-neutral-80)' }}>
-                WCAG 2.2 AA Accessibility
+                Accessible Mobile &amp; Desktop UI
               </li>
             </ul>
           </div>
 
-          {/* Col 4: Diagnostics & Liveness */}
+          {/* Col 4: Service Status */}
           <div>
             <div className="type-label-large" style={{ color: '#FFFFFF', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-              System Health
+              Service Status
             </div>
             <p className="type-body-small" style={{ color: 'var(--palette-neutral-80)', marginBottom: '0.75rem' }}>
-              Engineered with Next.js App Router, Dexie local store, and Serwist PWA service worker.
+              Built for reliable offline capture on mobile phones and clear desktop review.
             </p>
             <Link
               href="/api/health"
@@ -826,7 +828,7 @@ export default function HomePage() {
               }}
             >
               <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981' }} />
-              <span>Verify Health Endpoint</span>
+              <span>Check Service Status</span>
             </Link>
           </div>
         </div>
@@ -850,11 +852,14 @@ export default function HomePage() {
           </p>
           <div style={{ display: 'flex', gap: '1.5rem' }}>
             <span className="type-label-small" style={{ color: 'var(--palette-neutral-80)' }}>
-              PRD v2.4 Specification Conformance
+              Built for Environmental Site Teams
             </span>
           </div>
         </div>
       </footer>
+
+      {/* Floating Client-Only Chat Dashboard (Bottom-Right Corner) */}
+      <ChatDashboard />
     </div>
   );
 }
